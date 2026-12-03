@@ -28,10 +28,31 @@ Claude writes the whole lesson itself, so there is **no API key and no cost**. `
 | Opened as a normal file / website | Your device's voices | Model answers only |
 
 ## Install (Claude Code)
-1. Copy the `skill` folder to `~/.claude/skills/classroom` (Windows: `C:\Users\<you>\.claude\skills\classroom`).
-2. Start Claude Code and say *"teach me photosynthesis"*, *"make a class on chapter 3 of my textbook"*, or type `/classroom`.
+You need [Claude Code](https://claude.com/claude-code) and [Node.js](https://nodejs.org) (for the build step).
 
-Needs [Node.js](https://nodejs.org) for the build step.
+**macOS / Linux**
+```bash
+git clone https://github.com/jogitim8-afk/classroom-skill.git
+mkdir -p ~/.claude/skills
+cp -r classroom-skill/skill ~/.claude/skills/classroom
+```
+
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/jogitim8-afk/classroom-skill.git
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse classroom-skill\skill "$HOME\.claude\skills\classroom"
+```
+
+No git? Click **Code → Download ZIP** on this page, unzip it, and copy the `skill` folder to `~/.claude/skills/` renamed to `classroom`.
+
+## Use
+Start Claude Code and say *"teach me photosynthesis"*, *"make a class on chapter 3 of my textbook"*, or type `/classroom`. Claude writes the lesson, builds it, and gives you a link (in the Claude app) or an `index.html` to open in your browser.
+
+**Controls:** Start class · ✋ ask a question any time · Space play/pause · ← → change scene · ☰ scene list, transcript and Copy notes.
+
+## Update
+Run `git pull` in the `classroom-skill` folder, then copy `skill` over again.
 
 ## Files
 - `skill/SKILL.md`: the instructions Claude follows: steps, lesson format and teaching rules
