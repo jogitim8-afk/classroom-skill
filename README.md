@@ -1,10 +1,10 @@
 # Classroom — a Claude skill that teaches you anything
 
-Ask Claude *"teach me Boyle's law"* and it builds you a class: narrated slides, a teacher and AI classmates who talk, a chalkboard with worked examples, a hands-on simulation, a quiz that marks itself, and a ✋ button to ask questions mid-lesson.
+Ask Claude *"teach me compound interest"* and it builds you a class: narrated slides, a teacher and AI classmates who talk, a chalkboard with worked examples, a hands-on simulation, a quiz that marks itself, and a ✋ button to ask questions mid-lesson.
 
-![A class in progress: a worked example on the chalkboard while a classmate asks a question](docs/screenshot.jpg)
+![A class in progress: a compound interest worked example on the chalkboard while a classmate makes a joke](docs/screenshot.jpg)
 
-**Demo:** https://jogitim8-afk.github.io/classroom-skill/examples/boyles-law/ — the example class running on your device's voices.
+**Demo:** https://jogitim8-afk.github.io/classroom-skill/examples/compound-interest/ — the example class running on your device's voices.
 
 ## Features
 - **Narrated slides** with a spotlight and laser pointer that follow what the teacher is saying
@@ -59,7 +59,7 @@ Run `git pull` in the `classroom-skill` folder, then copy `skill` over again.
 - `skill/player.html`: the classroom page every lesson plays in
 - `skill/build.mjs`: checks a lesson and builds the page
 - `skill/katex/`: maths rendering ([KaTeX](https://katex.org))
-- `examples/boyles-law/`: an example lesson and its built page
+- `examples/compound-interest/`: an example lesson and its built page
 
 ## Credits
 - Teaching design adapted from [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) by THU-MAIC (MIT): scene types, spotlight/laser narration, teacher + classmate roles, speech rules. No OpenMAIC code is included.
