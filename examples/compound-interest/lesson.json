@@ -16,9 +16,12 @@
         {"id": "e2", "kind": "svg", "svg": "<svg viewBox='0 0 420 175' font-family='Lexend,sans-serif' font-size='12'><rect x='250' y='6' width='12' height='12' fill='#9aa5a0'/><text x='267' y='16'>simple</text><rect x='325' y='6' width='12' height='12' fill='#ff6b4a'/><text x='342' y='16'>compound</text><line x1='20' y1='150' x2='410' y2='150' stroke='#14231f' stroke-width='2'/><g fill='#9aa5a0'><rect x='40' y='132' width='26' height='18'/><rect x='120' y='123' width='26' height='27'/><rect x='200' y='114' width='26' height='36'/><rect x='280' y='105' width='26' height='45'/><rect x='360' y='96' width='26' height='54'/></g><g fill='#ff6b4a'><rect x='68' y='132' width='26' height='18'/><rect x='148' y='121' width='26' height='29'/><rect x='228' y='104' width='26' height='46'/><rect x='308' y='75' width='26' height='75'/><rect x='388' y='30' width='26' height='120'/></g><g text-anchor='middle'><text x='67' y='167'>start</text><text x='147' y='167'>5 yrs</text><text x='227' y='167'>10 yrs</text><text x='307' y='167'>15 yrs</text><text x='387' y='167'>20 yrs</text></g></svg>"}
       ],
       "script": [
-        {"by": "t", "say": "Welcome! Today we're learning the idea that makes savings grow faster and faster: compound interest."},
+        {"by": "t", "say": "Welcome! Today we're learning the idea that makes savings grow faster and faster: compound interest. Before I explain anything, take a guess."},
+        {"ask": {"guess": true, "id": "g1", "q": "You save $1,000 at 10% interest a year and leave it alone for 20 years. Roughly how much do you end up with?", "say": "You save one thousand dollars at ten percent a year and leave it alone for twenty years. Roughly how much do you end up with?", "options": ["$3,000", "$4,000", "$6,700", "$20,000"], "answer": 2}},
         {"spot": "e1", "by": "t", "say": "When you put money in a bank, the bank pays you a little extra for letting them use it. That extra is called interest. With simple interest, you only earn on the money you started with. With compound interest, you also earn on the interest you already got."},
         {"spot": "e2", "by": "t", "say": "Here is one thousand dollars at ten percent a year. The grey bars are simple interest, growing by the same step every year. The orange bars are compound interest. Look how they pull away after twenty years."},
+        {"recall": "g1"},
+        {"by": "t", "say": "Simple interest would give you three thousand. Compound interest gives you about six thousand seven hundred, more than twice as much, from the same money and the same rate."},
         {"by": "l", "say": "So my money has babies, and then the babies have babies."},
         {"by": "t", "say": "Ha, that's actually a great way to picture it, Leo. Interest earning more interest."}
       ]
@@ -34,7 +37,8 @@
         {"spot": "e1", "by": "t", "say": "Let's go year by year. Start with one thousand dollars at ten percent. After year one, both give one thousand one hundred. No difference yet."},
         {"laser": "e1", "by": "t", "say": "But in year two, compound interest pays ten percent of one thousand one hundred, which is one hundred and ten, not one hundred. So we get one thousand two hundred and ten."},
         {"by": "a", "say": "That's only ten dollars more. Does it really matter?"},
-        {"spot": "e2", "by": "t", "say": "Good question, Ava. Ten dollars is small at first, but the gap keeps growing every year, because each year starts from a bigger balance. After ten years the difference is almost six hundred dollars."}
+        {"spot": "e2", "by": "t", "say": "Good question, Ava. Ten dollars is small at first, but the gap keeps growing every year, because each year starts from a bigger balance. After ten years the difference is almost six hundred dollars."},
+        {"ask": {"q": "Compound interest at 10% a year. After year 3 you have $1,331. How much after year 4?", "say": "Compound interest at ten percent a year. After year three you have one thousand three hundred and thirty one dollars. How much after year four?", "options": ["$1,431", "$1,464", "$1,433", "$1,400"], "answer": 1, "hint": "Take ten percent of 1,331 dollars, not of the original 1,000.", "explain": "Ten percent of 1,331 dollars is 133 dollars and 10 cents, so you have about 1,464 dollars."}}
       ]
     },
     {
@@ -47,8 +51,9 @@
       "script": [
         {"spot": "e1", "by": "t", "say": "Here's the formula. A equals P, times one plus r over n, all raised to the power n times t."},
         {"spot": "e2", "by": "t", "say": "A is what you end up with. P is what you start with, called the principal. r is the yearly interest rate written as a decimal, so six percent becomes zero point zero six. n is how many times a year interest is added, and t is the number of years."},
-        {"by": "a", "say": "Why do we divide r by n?"},
-        {"by": "t", "say": "Because if interest is added twelve times a year, each time you only get one twelfth of the yearly rate. But you get it twelve times, and each time on a slightly bigger balance."}
+        {"by": "l", "say": "Wait, so compounding monthly means I get twelve times the interest? Sweet."},
+        {"by": "t", "say": "Nice try, Leo, and lots of people think that. But no. Each month you only get one twelfth of the yearly rate. You get a little more than yearly compounding, because each month's interest starts earning too, but nowhere near twelve times."},
+        {"ask": {"q": "5% a year, compounded quarterly, for 3 years. Which values go into the formula?", "say": "Five percent a year, compounded quarterly, for three years. Which values go into the formula?", "options": ["r = 5, n = 4, t = 3", "r = 0.05, n = 4, t = 3", "r = 0.05, n = 3, t = 4", "r = 0.05, n = 12, t = 3"], "answer": 1, "hint": "Write the rate as a decimal. n is how many times a year interest is added.", "explain": "Five percent is zero point zero five, quarterly means four times a year, and t is three years."}}
       ]
     },
     {
@@ -74,7 +79,8 @@
         {"board": "!$A \\approx \\$2697.70$"},
         {"by": "t", "say": "So you earned almost seven hundred dollars without doing anything. Quick check: more than you started with, so it makes sense."},
         {"by": "l", "say": "Can I just put in two thousand and wait five hundred years?"},
-        {"by": "t", "say": "Mathematically, you'd be extremely rich. Realistically, you'd be extremely old."}
+        {"by": "t", "say": "Mathematically, you'd be extremely rich. Realistically, you'd be extremely old."},
+        {"ask": {"q": "Same $2,000 at 6% for 5 years, but compounded yearly instead of monthly. Compared with $2,697.70, you end up with…", "say": "Same two thousand dollars at six percent for five years, but compounded yearly instead of monthly. Compared with the monthly answer, you end up with what?", "options": ["a bit less", "a bit more", "exactly the same", "about half"], "answer": 0, "hint": "Which one adds interest on interest more often?", "explain": "Yearly compounding adds interest less often, so you end with a bit less, about 2,676 dollars."}}
       ]
     },
     {
@@ -82,9 +88,12 @@
       "title": "Try it: grow your savings",
       "html": "<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{margin:0;font:15px Lexend,system-ui,sans-serif;color:#14231f;padding:14px}canvas{width:100%;height:200px;border-radius:10px;background:#f1f6f3}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 18px}label{display:block;margin:6px 0}input,select{width:100%}.row{display:flex;gap:26px;flex-wrap:wrap;margin-top:8px}.big{font-size:24px;font-weight:800}.o{color:#e8491d}.s{color:#6b7671}</style></head><body><canvas id='c'></canvas><div class='g'><label>Start: <b id='pl'></b><input type='range' id='p' min='100' max='10000' step='100' value='1000'></label><label>Rate: <b id='rl'></b>% a year<input type='range' id='r' min='1' max='15' value='8'></label><label>Years: <b id='tl'></b><input type='range' id='t' min='1' max='40' value='20'></label><label>Compounded<select id='n'><option value='1'>yearly</option><option value='4'>quarterly</option><option value='12' selected>monthly</option></select></label></div><div class='row'><div>Compound<br><span class='big o' id='A'></span></div><div>Simple<br><span class='big s' id='S'></span></div><div>Extra from compounding<br><b id='d'></b></div></div><script>const $=i=>document.getElementById(i),f=v=>'$'+Math.round(v).toLocaleString();function draw(){const P=+$('p').value,r=$('r').value/100,T=+$('t').value,n=+$('n').value;$('pl').textContent=f(P);$('rl').textContent=$('r').value;$('tl').textContent=T;const C=t=>P*Math.pow(1+r/n,n*t),S=t=>P*(1+r*t);$('A').textContent=f(C(T));$('S').textContent=f(S(T));$('d').textContent=f(C(T)-S(T));const c=$('c'),x=c.getContext('2d'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,M=C(T)*1.05,X=t=>30+(W-45)*t/T,Y=v=>H-20-(H-35)*v/M;x.strokeStyle='#14231f';x.lineWidth=1;x.beginPath();x.moveTo(30,10);x.lineTo(30,H-20);x.lineTo(W-10,H-20);x.stroke();x.fillStyle='#14231f';x.font='11px sans-serif';x.fillText('0',24,H-6);x.fillText(T+' yrs',W-40,H-6);for(const[g,col]of[[S,'#9aa5a0'],[C,'#ff6b4a']]){x.strokeStyle=col;x.lineWidth=3;x.beginPath();for(let i=0;i<=100;i++){const t=T*i/100;i?x.lineTo(X(t),Y(g(t))):x.moveTo(X(t),Y(g(t)))}x.stroke()}}for(const i of['p','r','t','n'])$(i).oninput=draw;addEventListener('resize',draw);draw();</script></body></html>",
       "script": [
-        {"by": "t", "say": "Your turn. Move the sliders. Try a higher rate, or more years, and watch the orange compound line curve upward while the grey simple line stays straight."},
+        {"by": "t", "say": "Your turn in a second. First, predict."},
+        {"ask": {"guess": true, "id": "g2", "q": "At 8% a year, which grows your final amount more?", "say": "At eight percent a year, which grows your final amount more?", "options": ["Doubling the starting amount", "Doubling the years from 20 to 40", "They do the same"], "answer": 1}},
+        {"by": "t", "say": "Now move the sliders and test it. Try a higher rate, or more years, and watch the orange compound line curve upward while the grey simple line stays straight."},
         {"by": "a", "say": "Whoa, changing the years does way more than changing the starting amount."},
-        {"by": "t", "say": "Exactly, Ava. Time is the secret ingredient. That's why people say start saving early."}
+        {"recall": "g2"},
+        {"by": "t", "say": "Doubling the start doubles the result. Going from twenty to forty years at eight percent makes it almost five times bigger. Time is the secret ingredient. That's why people say start saving early."}
       ]
     },
     {
@@ -99,6 +108,8 @@
         {"spot": "e2", "by": "t", "say": "At six percent, 72 divided by 6 is 12 years. At eight percent, about 9 years. The higher the rate, the faster it doubles."},
         {"by": "a", "say": "Does it work for debt too?"},
         {"by": "t", "say": "It does, and that's the scary part. A credit card at twenty four percent doubles what you owe in about three years if you never pay it off."},
+        {"ask": {"q": "Using the rule of 72, money at 4% a year doubles in about…", "say": "Using the rule of seventy two, money at four percent a year doubles in about how long?", "options": ["8 years", "18 years", "28 years", "72 years"], "answer": 1, "hint": "Divide 72 by the rate.", "explain": "72 divided by 4 is 18, so about 18 years."}},
+        {"explain": {"prompt": "Explain to a friend why starting to save at 15 beats starting at 25, even if you save the same amount each month.", "model": "Money saved earlier has more years to compound. The interest keeps earning interest, so those extra ten years make the early savings grow much bigger."}},
         {"discuss": {"topic": "Would you rather have one million dollars today, or one cent that doubles every day for 30 days?", "prompt": "Try doubling a few times in your head, then guess", "by": "l"}}
       ]
     },

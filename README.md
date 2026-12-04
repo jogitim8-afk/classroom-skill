@@ -11,7 +11,13 @@ Ask Claude *"teach me compound interest"* and it builds you a class: narrated sl
 - **AI classmates** (curious one, class clown, …) in their own voices, who chime in now and then
 - **Chalkboard** where worked examples are written line by line: formula → numbers → answer
 - **Hands-on activities**: small simulations with sliders, built for each topic
-- **Quizzes**: single choice, multiple choice and written answers, with spoken explanations
+- **You think every few minutes, not just at the end**:
+  - **Guess first**: predict before an idea is taught; the teacher tells you later if you were right
+  - **Quick checks** after each idea: a hint on the first miss, the worked answer on the second
+  - **How sure were you?** Sure / think so / guessing on every check, so confident mistakes get the most attention
+  - **Explain it back** in your own words (typed or spoken); Claude tells you what you nailed and what's missing
+- **Quizzes**: single choice, multiple choice and written answers; the teacher talks you through every miss
+- **A classmate who gets it wrong** once a class, so you hear the common mistake corrected; or switch classmates off for a solo lesson
 - **Raise your hand ✋** any time: the teacher answers out loud, with your voice or typing
 - **Discussions** that pause the lesson for a real back-and-forth
 - Transcript + *Copy notes*, keyboard controls (Space, ← →), progress remembered, phone layout
@@ -20,7 +26,9 @@ Ask Claude *"teach me compound interest"* and it builds you a class: narrated sl
 ```
 "teach me X"  →  Claude writes lesson.json  →  build.mjs checks it + fills player.html  →  one page
 ```
-Claude writes the whole lesson itself, so there is **no API key and no cost**. `build.mjs` catches mistakes before you see them: missing slide elements, wrong quiz answers, maths symbols in spoken lines.
+Claude writes the whole lesson itself, so there is **no API key and no cost**. `build.mjs` catches mistakes before you see them: missing slide elements, wrong quiz answers, maths symbols in spoken lines, and simulations whose code would crash. If an activity still breaks while you use it, the page tells you instead of sitting there dead.
+
+The teaching design follows what learning research says works: answering from memory, guessing before being taught, explaining back, and checking confidence. See [docs/research.md](docs/research.md) for what was compared.
 
 | Where the page runs | Voices | ✋ questions, discussions, written-answer marking |
 |---|---|---|
