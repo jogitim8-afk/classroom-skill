@@ -18,7 +18,7 @@ You write the whole lesson yourself as one `lesson.json`, `build.mjs` injects it
 6. **Deliver.**
    - With a Claude artifact publishing tool (for example `publish_files`): publish `index.html` **and every file in `katex/`** (`katex/katex.min.css` + `katex/fonts/*.woff2`, each served at its relative path — artifacts block stylesheets from other sites). Title = course title. Then declare the capabilities `{tts:{}, sample:{}, dictation:{}}` on the new artifact. Give the link in one line.
    - Without one: tell the user to open `index.html` in a browser (device voices, no live Q&A).
-   - Either way, one line on use: Start class, ✋ to ask any time, Space = play/pause, ← → = scenes, ☰ = scene list, transcript and Copy notes.
+   - Either way, one line on use: Start class, answer the check cards as they pop up, ✋ to ask any time, Classmates on/off, Space = play/pause, ← → = scenes, ☰ = scene list, transcript and Copy notes.
 
 ## Lesson schema
 
@@ -43,11 +43,17 @@ You write the whole lesson yourself as one `lesson.json`, `build.mjs` injects it
        {"id":"e6","kind":"text","text":"A plain sentence."}
      ],
      "script":[
+       {"ask":{"guess":true,"id":"g1","q":"You squeeze a sealed syringe to half its volume. The pressure…","options":["halves","stays the same","doubles"],"answer":2}},
        {"spot":"e2","by":"t","say":"P one times V one equals P two times V two."},
+       {"recall":"g1"},
+       {"ask":{"q":"Volume goes from 4 to 2 dm³. Pressure was 100 kPa. Now?","say":"Volume goes from four to two. Pressure was one hundred. What is it now?","options":["50 kPa","100 kPa","200 kPa"],"answer":2,"hint":"Volume halved. What happens to pressure when volume halves?","explain":"Volume halved, so pressure doubles to two hundred kilopascals."}},
+       {"by":"j","say":"So if I squeeze it, the gas gets heavier?"},
+       {"by":"t","say":"Common idea, but no. Same particles, same mass. They just hit the walls more often."},
        {"by":"k","say":"Why does it stay the same number?"},
        {"board":"$P_1V_1 = P_2V_2$"},
        {"board":"!$V_2 = 1.0$ dm³"},
        {"laser":"e5","by":"t","say":"And temperature must not change."},
+       {"explain":{"prompt":"Explain to a friend why pumping a bike tyre makes it hard.","model":"Pumping adds more air particles into the same space, so they hit the tyre walls more often, which means more pressure."}},
        {"discuss":{"topic":"Why does a sealed snack bag puff up on a plane?","prompt":"Think about outside pressure","by":"k"}}
      ]},
     {"type":"interactive","title":"Try it","html":"<!DOCTYPE html><html>…</html>",
@@ -65,18 +71,30 @@ You write the whole lesson yourself as one `lesson.json`, `build.mjs` injects it
 
 A script step may combine `spot`/`laser`/`board` with `say`; visuals happen first, then the line is spoken. `by` defaults to the teacher.
 
+Learner turns (the class pauses until the learner answers or skips):
+- `ask` — a one-question check card. `answer` = option index. Checks need `explain` and should have a `hint` (shown after the first miss; the second miss shows the answer). The learner also picks how sure they are; confident mistakes get extra attention. `say` = a speakable version of `q` when `q` has symbols.
+- `ask` with `"guess":true` and an `id` — a prediction before teaching; not marked. A later `{"recall":"<id>"}` step says what they guessed and whether it was right, then the teacher explains.
+- `explain` — explain-back: the learner types or dictates; in an artifact Claude says what they got right and the biggest gap, elsewhere `model` is shown.
+
 ## Writing rules
 
 - **Slides are short; speech teaches.** Slides hold keywords: ≤ 5 bullets of ≤ 10 words, one formula, a table or a diagram. Explanations, transitions and encouragement go in `say`.
 - **Point, then speak.** Put `spot` (long focus) or `laser` (quick point) on the step that explains that element. Spotlight every element at least once.
 - **Speech must be readable aloud.** No LaTeX, `$`, `^`, `_` or maths symbols in `say`: write "P one V one", "meters per second squared", "leads to". Digits are fine. Maths goes in `formula` elements and `board` lines.
 - **The whiteboard shows the working.** Worked examples go on `board` line by line: formula → known values → substitution → answer. LaTeX inside `$…$` (use `\dfrac` so fractions are full size); one value or step per line; start a line with `!` to highlight it (use it for the answer). The board is wiped each scene.
-- **Examples before questions.** Show at least one full worked example before asking the learner to try one.
-- **Classmates season, they don't lead.** At most one short classmate line per slide, in character: curious asks "why?", class clown makes a light joke, note-taker sums up, thinker connects ideas. The teacher has most lines, never puts words in the learner's mouth, and answers classmates kindly.
+- **Examples before questions.** Show at least one full worked example before asking the learner to solve one.
+- **The learner thinks every few minutes.** Watching is not learning.
+  - **Guess first:** open the class's big idea, and every interactive scene, with a guess `ask` and come back to it with `recall` once the answer is taught. Wrong guesses still help.
+  - **Check after each main idea:** one `ask` that makes them use the idea (predict, apply to a new case, pick the reason), never "does that make sense". 3–5 checks per class, the first within the first 3 minutes.
+  - **Explain it back:** one `explain` near the end, aimed at someone from the learner's world.
+  - Keep checks quick: one question, 3–4 options, wrong options that are real mistakes people make.
+- **Classmates season, they don't lead.** At most one short classmate line per slide, in character: curious asks "why?", class clown makes a light joke, note-taker sums up, thinker connects ideas. The teacher has most lines, never puts words in the learner's mouth, and answers classmates kindly. Every classmate line must still make sense if classmates are switched off.
+- **One classmate gets it wrong.** Once per class, a classmate states a common misconception about the topic in their own voice; the teacher corrects it kindly and says why it is tempting.
 - **`discuss` is always the last step** of its script. The page pauses and opens a chat: live replies from Claude in an artifact, a "think about it" prompt elsewhere.
 - **Diagrams** are hand-written inline SVG: a `viewBox`, labelled parts, dark strokes readable on white, no external references or scripts.
-- **Interactive scenes** are one complete HTML document with inline CSS and JS only (no network, no libraries), real controls (sliders, buttons) that visibly change a model, and live numbers. It runs in a sandboxed frame. Aim for under 150 lines.
-- **Quizzes:** 3–5 questions mixing `single`, `multi` and `short`. `answer` is an option index (array for `multi`, model answer text for `short`). Every choice question gets an `explain`, written to be read aloud.
+- **Interactive scenes** are one complete HTML document with inline CSS and JS only (no network, no libraries), real controls (sliders, buttons) that visibly change a model, and live numbers. It runs in a sandboxed frame. Aim for under 150 lines. The build syntax-checks its scripts; the page reports crashes, so test every control path you write.
+- **Quizzes:** 3–5 questions mixing `single`, `multi` and `short`. `answer` is an option index (array for `multi`, model answer text for `short`). Every choice question gets an `explain`, written to be read aloud: the teacher walks through every miss.
+- **Compute every number** in examples, checks, tables and simulations (run it in node or Python) before writing it. Never estimate.
 - **Voices:** `rounded`, `airy`, `glassy`, `buttery`; give each agent a different one.
 - **Size:** a 15-minute class is roughly 80–120 `say` lines.
 

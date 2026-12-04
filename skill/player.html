@@ -62,15 +62,27 @@ header h1{font-size:clamp(20px,2.6vw,28px);line-height:1.1;margin:0;flex:1;text-
 .drawer.on{transform:none}.drawer ol{padding-left:1.4em}.drawer li{margin:6px 0;cursor:pointer}.drawer li.cur{color:var(--acc);font-weight:600}
 .notes{font-size:14px;max-height:45vh;overflow:auto;margin:6px 0 12px;color:var(--mute)}.notes b{color:var(--ink)}
 .note{font-size:13px;color:var(--mute);padding:0 max(3vw,14px) 18px}
+.stage{position:relative}
+.task{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(600px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--acc);border-radius:16px;padding:14px 18px;box-shadow:0 18px 40px #0005;z-index:10}
+.task .tt{color:var(--acc);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.task p{margin:.3em 0 .6em;font-size:18px;font-weight:600;line-height:1.35}
+.task label.o{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.task label.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.task label.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.task textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);padding:8px;font-size:16px;background:var(--room);color:var(--ink)}
+.task .fb{color:var(--ink)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.conf{font-size:14px;color:var(--mute);margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.conf label,.quiz .conf label{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:0;cursor:pointer}
+.quiz .conf{color:#56655f}.quiz .conf label{border-color:#d5ddd8}
+.seat.off{display:none}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr);height:auto}.slide{height:min(62vh,560px)}.board{height:auto;min-height:150px;max-height:32vh}.lower{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.board p{clip-path:none}}
 </style></head><body>
 <header><button id="menu" aria-label="Scenes">☰</button><h1 id="ttl">Loading classroom…</h1><span id="prog"></span></header>
-<div class="stage"><div class="slide" id="slide"></div><div class="board" id="board"><div class="bt">Whiteboard</div></div></div>
+<div class="stage"><div class="slide" id="slide"></div><div class="board" id="board"><div class="bt">Whiteboard</div></div><div class="task" id="task" role="dialog" aria-live="polite" hidden></div></div>
 <div class="lower"><div class="cap" aria-live="polite"><div class="who" id="who"></div><div class="txt" id="txt">Press Start class.</div></div><div class="seats" id="seats"></div></div>
 <div class="ctl">
 <button class="pri" id="play">Start class</button><button id="prev">◀ Back</button><button id="next">Next ▶</button>
-<button id="hand">✋ Ask a question</button><button id="mute">Voice: on</button><button id="rate">Speed 1×</button>
+<button id="hand">✋ Ask a question</button><button id="mute">Voice: on</button><button id="rate">Speed 1×</button><button id="mates">Classmates: on</button>
 </div>
 <div class="chat" id="chat"><div id="topic"></div><div class="log" id="log"></div>
 <form id="ask"><input id="q" placeholder="Type your answer or question…" autocomplete="off"><button id="mic" type="button" hidden>🎤</button><button class="pri">Send</button></form>
@@ -89,7 +101,9 @@ const agents=L.agents||[{id:'t',name:'Teacher',role:'teacher',voice:'rounded'}];
 agents.forEach((a,i)=>a.color=a.color||COLORS[i%COLORS.length]);
 const ag=id=>agents.find(a=>a.id===id)||agents[0];
 const KEY='classroom:'+L.title;
-let scene=0,step=0,shown=-1,run=0,playing=false,voiceOn=true,rate=1,tts=null,sample=null,dict=null,history=[],notes=[];
+let scene=0,step=0,shown=-1,run=0,playing=false,voiceOn=true,rate=1,tts=null,sample=null,dict=null,history=[],notes=[],mates=true,guesses={};
+const T=agents[0].id,isMate=id=>!!id&&ag(id).role!=='teacher';
+const spoken=s=>String(s).replace(/\$[^$]*[\\^_{}][^$]*\$/g,''); // drop LaTeX, keep money like $1,000
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');scene=Math.min(s.scene||0,L.scenes.length-1)}catch(e){}
 document.title=L.title;$('ttl').textContent=L.title;
 $('seats').innerHTML=agents.map(a=>`<div class="seat" id="seat-${esc(a.id)}"><div class="av" style="background:${esc(a.color)}">${esc(a.name[0])}</div>${esc(a.name)}<br><small>${esc(a.persona||a.role)}</small></div>`).join('');
@@ -108,12 +122,15 @@ function render(){
   $('board').innerHTML='<div class="bt">Whiteboard</div>';
   const sl=$('slide');sl.classList.remove('dim');sl.scrollTop=0;
   document.querySelector('.stage').classList.toggle('wide',S.type!=='slide'); // quizzes/activities get the full width
-  $('chat').classList.remove('on');
+  $('chat').classList.remove('on');closeTask();
   if(S.type==='quiz'){
-    sl.innerHTML=`<h2>${esc(S.title)}</h2><div class="quiz">${S.questions.map((q,i)=>`<div class="q" data-i="${i}"><b>${i+1}. ${esc(q.q)}</b>${q.kind==='short'?'<textarea aria-label="Your answer"></textarea>':q.options.map((o,j)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="q${i}" value="${j}"> <span>${esc(o)}</span></label>`).join('')}<div class="fb"></div></div>`).join('')}<button class="pri" id="check">Check answers</button></div>`;
+    sl.innerHTML=`<h2>${esc(S.title)}</h2><div class="quiz">${S.questions.map((q,i)=>`<div class="q" data-i="${i}"><b>${i+1}. ${esc(q.q)}</b>${q.kind==='short'?'<textarea aria-label="Your answer"></textarea>':q.options.map((o,j)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="q${i}" value="${j}"> <span>${esc(o)}</span></label>`).join('')+conf('c'+i)}<div class="fb"></div></div>`).join('')}<button class="pri" id="check">Check answers</button></div>`;
     $('check').onclick=checkQuiz;
   }else if(S.type==='interactive'){
-    sl.innerHTML='';const f=document.createElement('iframe');f.className='iframe';f.setAttribute('sandbox','allow-scripts');f.srcdoc=S.html;f.title=S.title;sl.appendChild(f);
+    // report crashes from the activity, so a broken one says so instead of sitting dead
+    const tap="<script>addEventListener('error',e=>parent.postMessage({classroomError:String(e.message||e)},'*'))<\/script>";
+    const html=/<head[^>]*>/i.test(S.html)?S.html.replace(/<head[^>]*>/i,m=>m+tap):tap+S.html;
+    sl.innerHTML='';const f=document.createElement('iframe');f.className='iframe';f.setAttribute('sandbox','allow-scripts');f.srcdoc=html;f.title=S.title;sl.appendChild(f);
   }else{
     sl.innerHTML=`<h2>${esc(S.title)}</h2>`+(S.elements||[]).map(e=>`<div class="el ${esc(e.kind)}" id="el-${esc(e.id)}">${elHTML(e)}</div>`).join('')+'<div class="laser" id="laser" hidden></div>';
   }
@@ -147,10 +164,13 @@ async function play(){
     while(step<sc.length&&my===run){
       const a=sc[step];
       if(shown!==step){shown=step;if(a.spot)spot(a.spot);if(a.laser)laser(a.laser);if(a.board)board(a.board)} // once per step, so resume never rewrites the board
-      if(a.say)await speak(a.by||agents[0].id,a.say,my);
+      if(a.say&&(mates||!isMate(a.by)))await speak(a.by||T,a.say,my);
+      if(a.recall&&guesses[a.recall]){const g=guesses[a.recall],o=g.k.options;await speak(T,g.c===g.k.answer?`You guessed ${spoken(o[g.c])}. Spot on!`:`You guessed ${spoken(o[g.c])}. The answer is ${spoken(o[g.k.answer])}.`,my)}
       if(my!==run)return;
       step++;
       if(a.discuss){openChat(a.discuss);pause();return}
+      if(a.ask){pause();showAsk(a.ask);return}
+      if(a.explain){pause();showExplain(a.explain);return}
     }
     if(my!==run)return;
     if(S.type==='quiz'||S.type==='interactive'){say(agents[0].id,S.type==='quiz'?'Have a go at the questions, then press Check answers. Press Next when you are ready.':'Try the activity, then press Next when you are ready.');pause();return}
@@ -172,6 +192,56 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,ifra
 function showNotes(){$('notes').innerHTML=notes.map(n=>`<p><b>${esc(n.name)}:</b> ${esc(n.text)}</p>`).join('')||'<p>Nothing yet — start the class.</p>'}
 $('menu').addEventListener('click',showNotes);
 $('copy').onclick=async()=>{let last='',t=L.title+'\n';for(const n of notes){if(n.scene!==last){t+='\n## '+n.scene+'\n';last=n.scene}t+=n.name+': '+n.text+'\n'}try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied ✓'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy notes',2000)};
+// --- learner turns: quick checks, guesses, explain-back ---
+const conf=n=>`<div class="conf">How sure? ${['sure','think so','guessing'].map(v=>`<label><input type="radio" name="${n}" value="${v}"> ${v[0].toUpperCase()+v.slice(1)}</label>`).join('')}</div>`;
+const note=(name,text)=>notes.push({scene:L.scenes[scene].title,name,text});
+function closeTask(){const t=$('task');if(t){t.hidden=true;t.innerHTML=''}}
+function hush(){try{tts&&tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function task(html){const t=$('task');t.innerHTML=html;t.hidden=false;math(t);t.querySelector('input,textarea')?.focus({preventScroll:true});return t}
+function cont(){closeTask();hush();play()}
+function finish(t,msg,by){ // show + say the feedback, then one Continue button
+  const fb=t.querySelector('.fb');fb.textContent=msg;math(fb);
+  t.querySelector('.row').innerHTML='<button class="pri" id="tcont">Continue ▶</button>';$('tcont').onclick=cont;$('tcont').focus();
+  hush();speak(by||T,spoken(msg),++run);
+}
+function showAsk(k){
+  const guess=!!k.guess;let tries=0;
+  const t=task(`<div class="tt">${guess?'Take a guess':'Quick check'}</div><p>${esc(k.q)}</p>${k.options.map((o,j)=>`<label class="o"><input type="radio" name="ask" value="${j}"> <span>${esc(o)}</span></label>`).join('')}${guess?'':conf('askc')}<div class="fb"></div><div class="row"><button class="pri" id="tgo">${guess?'Lock in my guess':'Check'}</button><button id="tskip">Skip</button></div>`);
+  speak(k.by||T,spoken(k.say||k.q),++run);
+  $('tskip').onclick=cont;
+  $('tgo').onclick=()=>{
+    const sel=t.querySelector('input[name=ask]:checked');if(!sel){t.querySelector('.fb').textContent='Pick an answer first.';return}
+    const c=+sel.value,how=t.querySelector('input[name=askc]:checked')?.value||'',labels=t.querySelectorAll('label.o');
+    if(guess){guesses[k.id]={c,k};note('You','Guess: '+k.options[c]);return finish(t,'Guess locked in. Let’s find out.')}
+    tries++;const ok=c===k.answer;labels.forEach(l=>l.classList.remove('wrong'));
+    if(ok){labels[c].classList.add('right');note('You',`Check: ${k.q} → ${k.options[c]} ✔${how?' ('+how+')':''}`);
+      return finish(t,'Correct! '+(how&&how!=='sure'?(k.explain||''):''))}
+    labels[c].classList.add('wrong');
+    if(tries===1&&k.hint){const m=(how==='sure'?'You were sure, so this one is worth slowing down for. ':'Not quite. ')+'Hint: '+k.hint;
+      t.querySelector('.fb').textContent=m;math(t.querySelector('.fb'));$('tgo').textContent='Try again';hush();speak(T,spoken(m),++run);return}
+    labels[k.answer].classList.add('right');note('You',`Check: ${k.q} → ${k.options[c]} ✘ (answer: ${k.options[k.answer]}${how?', was '+how:''})`);
+    finish(t,`The answer is ${k.options[k.answer]}. ${k.explain||''}`);
+  };
+}
+let micTarget=null;
+function showExplain(k){
+  const t=task(`<div class="tt">Explain it back</div><p>${esc(k.prompt)}</p><textarea id="tans" aria-label="Your explanation" placeholder="A few sentences in your own words…"></textarea><div class="fb"></div><div class="row"><button class="pri" id="tgo">${sample?'Check my explanation':'Show a model answer'}</button>${dict?'<button id="tmic" type="button">🎤 Speak</button>':''}<button id="tskip">Skip</button></div>`);
+  speak(T,spoken(k.say||k.prompt),++run);
+  $('tskip').onclick=cont;
+  if($('tmic'))$('tmic').onclick=()=>{micTarget=$('tans');dict.start().catch(()=>{})};
+  $('tgo').onclick=async()=>{
+    const ans=$('tans').value.trim();try{dict&&dict.stop()}catch(e){}
+    if(sample&&!ans){t.querySelector('.fb').textContent='Write or say a few sentences first.';return}
+    if(ans)note('You','Explained: '+ans);
+    if(!sample||!ans)return finish(t,'Here is one way to say it: '+k.model);
+    t.querySelector('.fb').textContent='Reading your explanation…';$('tgo').disabled=true;
+    try{const r=await sample(`A learner explained an idea in their own words.\nTask: ${k.prompt}\nModel answer: ${k.model}\nLearner: ${ans}\nReply to the learner in at most 3 short sentences, simple friendly words, no symbols or LaTeX (it is read aloud): first exactly what they got right, then the single most important thing missing or wrong, if any. Do not praise vaguely.`,{cache:false});note(ag(T).name,r.text);finish(t,r.text)}
+    catch(e){finish(t,'Here is one way to say it: '+k.model)}
+  };
+}
+$('mates').onclick=()=>{mates=!mates;$('mates').textContent='Classmates: '+(mates?'on':'off');agents.forEach(a=>{if(isMate(a.id))$('seat-'+a.id)?.classList.toggle('off',!mates)})};
+if(!agents.some(a=>isMate(a.id)))$('mates').hidden=true;
+addEventListener('message',e=>{if(e.data&&e.data.classroomError&&L.scenes[scene].type==='interactive'){$('who').textContent='Note';$('txt').textContent='This activity hit a problem and may not respond. Press Next to keep going.'}});
 // --- live classroom (asks Claude) ---
 let chatTopic=null;
 function openChat(d){
@@ -188,7 +258,7 @@ $('ask').onsubmit=async e=>{
   e.preventDefault();const q=$('q').value.trim();if(!q)return;$('q').value='';addLog('You',q);history.push('Student (the learner): '+q);
   if(!sample){addLog(agents[0].name,'Live answers are not available in this view. Keep going with the lesson, or ask Claude in chat.');return}
   const roster=agents.map(a=>`${a.id} = ${a.name} (${a.role}${a.persona?', '+a.persona:''})`).join('; ');
-  const prompt=`You run a live classroom. Agents: ${roster}.\n${L.learner?('Learner: '+L.learner+'\n'):''}${context()}\n${chatTopic?('Discussion topic: '+chatTopic.topic+(chatTopic.prompt?(' — '+chatTopic.prompt):'')+'\n'):''}Conversation so far:\n${history.join('\n')}\n\nReply as the classroom. Mostly the teacher answers clearly and kindly, with a short worked example if useful; at most one classmate may add one short, in-character line. Simple words. Speech must be TTS-readable (no LaTeX in "say"). Optionally write short lines on the whiteboard (LaTeX in $...$ allowed there; start a line with ! to highlight it). Output ONLY a JSON array like [{"by":"t","say":"..."},{"board":"..."}].`;
+  const prompt=`You run a live classroom. Agents: ${roster}.\n${L.learner?('Learner: '+L.learner+'\n'):''}${context()}\n${chatTopic?('Discussion topic: '+chatTopic.topic+(chatTopic.prompt?(' — '+chatTopic.prompt):'')+'\n'):''}Conversation so far:\n${history.join('\n')}\n\nReply as the classroom. Mostly the teacher answers clearly and kindly, with a short worked example if useful; ${mates?'at most one classmate may add one short, in-character line':'classmates are switched off, so only the teacher speaks'}. Simple words. Speech must be TTS-readable (no LaTeX in "say"). Optionally write short lines on the whiteboard (LaTeX in $...$ allowed there; start a line with ! to highlight it). Output ONLY a JSON array like [{"by":"t","say":"..."},{"board":"..."}].`;
   $('txt').textContent='…thinking';
   try{
     const r=await sample(prompt,{cache:false});
@@ -198,7 +268,7 @@ $('ask').onsubmit=async e=>{
   }catch(err){addLog('Note',err&&err.code==='rate_limited'?'Too many questions at once — wait a moment.':'Could not get an answer right now.')}
 };
 async function checkQuiz(){
-  const S=L.scenes[scene];let lines=[],right=0,auto=0;
+  const S=L.scenes[scene];let lines=[],first=[],right=0,auto=0,sureWrong=0;
   for(const [i,q] of S.questions.entries()){
     const box=document.querySelector(`.q[data-i="${i}"]`),fb=box.querySelector('.fb');
     if(q.kind==='short'){
@@ -207,16 +277,21 @@ async function checkQuiz(){
       else fb.textContent='Model answer: '+q.answer;
       continue;
     }
-    const want=[].concat(q.answer),got=[...box.querySelectorAll('input:checked')].map(x=>+x.value);
-    box.querySelectorAll('label').forEach((lb,j)=>{lb.classList.toggle('right',want.includes(j));lb.classList.toggle('wrong',got.includes(j)&&!want.includes(j))});
-    const ok=want.length===got.length&&want.every(w=>got.includes(w));
-    fb.textContent=(ok?'✔ Correct. ':'✘ Not quite. ')+(q.explain||'');math(fb);
+    const want=[].concat(q.answer),got=[...box.querySelectorAll(`input[name="q${i}"]:checked`)].map(x=>+x.value);
+    if(!got.length){fb.textContent='Not answered yet.';box.querySelectorAll('label').forEach(lb=>lb.classList.remove('right','wrong'));continue}
+    box.querySelectorAll('label:not(.conf label)').forEach((lb,j)=>{lb.classList.toggle('right',want.includes(j));lb.classList.toggle('wrong',got.includes(j)&&!want.includes(j))});
+    const ok=want.length===got.length&&want.every(w=>got.includes(w)),how=box.querySelector('.conf input:checked')?.value||'';
+    const sure=!ok&&how==='sure';if(sure)sureWrong++;
+    fb.textContent=(ok?'✔ Correct. ':sure?'✘ You were sure about this one, so it is worth a second look. ':'✘ Not quite. ')+(q.explain||'')+(ok&&how==='guessing'?' (You guessed, so check the reason makes sense.)':'');math(fb);
     auto++;if(ok)right++;
-    if(!ok&&q.explain)lines.push(q.explain);
+    if(!box.dataset.noted&&got.length){box.dataset.noted=1;note('You',`Quiz ${i+1}: ${ok?'✔':'✘'}${how?' ('+how+')':''}`)}
+    // the teacher walks through every miss out loud, confident mistakes first
+    if(!ok&&q.explain)(sure?first:lines).push(`Question ${i+1}. ${q.explain}`);
   }
-  if(auto)$('check').textContent=`Score: ${right} / ${auto} — check again`;
+  if(auto)$('check').textContent=`Score: ${right} / ${auto}${sureWrong?` · ${sureWrong} confident mistake${sureWrong>1?'s':''}`:''} — check again`;
+  lines=first.concat(lines);
   if(!lines.length&&auto&&right===auto)lines.push('All correct. Nice work!');
-  if(lines.length){const my=++run;for(const l of lines){await speak(agents[0].id,l.replace(/\$[^$]*\$/g,''),my);if(my!==run)break}}
+  if(lines.length){hush();const my=++run;for(const l of lines){await speak(T,spoken(l),my);if(my!==run)break}}
 }
 render();
 (async()=>{
@@ -226,8 +301,8 @@ render();
   $('hand').hidden=!sample; // live Q&A needs Claude (artifact viewer)
   $('note').textContent=(tts?'Voices: Claude.':'Voices: your device.')+(sample?' Ask a question any time with ✋.':'');
   if(dict){const m=$('mic');m.hidden=false;let on=false;
-    dict.onFinal(({text})=>{$('q').value=($('q').value+' '+text).trim()});
-    dict.onState(({state})=>{on=state==='listening';m.textContent=on?'⏹':'🎤'});
-    m.onclick=()=>{if(on){dict.stop().catch(()=>{})}else{dict.start().catch(()=>{})}}}
+    dict.onFinal(({text})=>{const f=micTarget&&micTarget.isConnected?micTarget:$('q');f.value=(f.value+' '+text).trim()});
+    dict.onState(({state})=>{on=state==='listening';m.textContent=on?'⏹':'🎤';if($('tmic'))$('tmic').textContent=on?'⏹ Stop':'🎤 Speak'});
+    m.onclick=()=>{micTarget=$('q');if(on){dict.stop().catch(()=>{})}else{dict.start().catch(()=>{})}}}
 })();
 }</script></body></html>
